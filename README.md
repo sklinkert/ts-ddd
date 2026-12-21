@@ -1,17 +1,21 @@
-# ts-ddd: Build Domain-Driven Nest.js Services Fast
+# ts-ddd: TypeScript + NestJS Domain-Driven Design, ready for AI-assisted coding
 
 [![CI](https://github.com/sklinkert/ts-ddd/actions/workflows/ci.yml/badge.svg)](https://github.com/sklinkert/ts-ddd/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/sklinkert/ts-ddd/branch/main/graph/badge.svg)](https://codecov.io/gh/sklinkert/ts-ddd)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D22-brightgreen)](package.json)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6)](tsconfig.json)
+[![Node](https://img.shields.io/badge/node-%3E%3D24-brightgreen)](package.json)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178c6)](tsconfig.json)
+[![Docker](https://img.shields.io/badge/ghcr.io-ts--ddd-2496ED?logo=docker&logoColor=white)](https://github.com/sklinkert/ts-ddd/pkgs/container/ts-ddd)
 
-Opinionated Nest.js / TypeScript Domain-Driven Design template, modelled on
-[`sklinkert/go-ddd`](https://github.com/sklinkert/go-ddd). It jump-starts
-production-grade TypeScript backends that keep business rules, infrastructure,
-and delivery code cleanly separated.
+Opinionated **TypeScript + NestJS** template for **Domain-Driven Design** and
+**CQRS**, modelled on [`sklinkert/go-ddd`](https://github.com/sklinkert/go-ddd).
+It jump-starts production-grade backends whose business rules, infrastructure,
+and delivery code stay separated — including when an AI agent is writing the
+next feature.
 
-It ships two example aggregates — `Seller` and `Product` (a Product references a Seller
-by ID) — wired through every layer plus the patterns people copy templates for:
+It ships two example aggregates — `Seller` and `Product` (a Product references a
+Seller by ID) — wired through every layer plus the patterns people copy templates
+for:
 
 - **Compile-time validation guarantee** — repositories only accept `ValidatedSeller` /
   `ValidatedProduct`; you _cannot_ persist an unvalidated aggregate.
@@ -20,11 +24,46 @@ by ID) — wired through every layer plus the patterns people copy templates for
   `SKIP LOCKED` relay publishes them at-least-once.
 - **Race-safe idempotent writes** — Stripe-style `Idempotency-Key` with atomic claim,
   replay, conflict detection, and crash takeover after a TTL.
+- **Mechanical layer enforcement** — ESLint fails CI if `domain/` imports NestJS,
+  MikroORM, class-validator, or an outer layer.
 - **Production surface** — `/healthz` + `/readyz` probes, graceful shutdown, structured
   JSON logging with request IDs, OpenAPI spec + Swagger UI, Docker Compose stack, CI.
 
 📚 **[DDD & CQRS Principles Guide](DDD_CQRS_PRINCIPLES.md)** — every pattern explained
 next to its implementation.
+
+🤖 Agent instructions: [`AGENTS.md`](AGENTS.md) · [`CLAUDE.md`](CLAUDE.md) ·
+[`.cursor/rules/ddd-architecture.mdc`](.cursor/rules/ddd-architecture.mdc)
+
+## Architecture
+
+![Onion / hexagonal DDD layers for TypeScript, NestJS, and MikroORM](docs/images/ddd-architecture-onion.svg)
+
+Dependencies point inward. `domain/` is pure TypeScript. NestJS lives at the
+edges; MikroORM lives in infrastructure.
+
+## Why DDD + TypeScript for AI-Assisted Coding?
+
+Vibecoding is fast until the model "helpfully" imports the ORM into an aggregate,
+saves an unvalidated entity, or passes a `ProductId` where a `SellerId` belongs.
+This template treats those mistakes as **compile and lint failures**, not as
+review comments:
+
+- **Strict layer boundaries** — `domain/` cannot import `@nestjs/*`,
+  `@mikro-orm/*`, `class-validator`, `class-transformer`, or any
+  `application/` / `infrastructure/` / `interface/` module. ESLint
+  `no-restricted-imports` makes the violation fail `npm run lint`.
+- **Compile-time `ValidatedEntity` wrappers** — TypeScript private constructors
+  mean a repository will not accept a bare `Product`. The only path is
+  `product.toValidated()`.
+- **Branded IDs** — `SellerId` and `ProductId` are not interchangeable strings,
+  so an agent cannot silently mix aggregate identities.
+- **`AGENTS.md` / `CLAUDE.md` / `.cursor/rules`** — coding agents get the same
+  invariants a senior reviewer would enforce: one command, one aggregate, one
+  transaction; events go through the outbox; money is integer cents.
+
+The result is a TypeScript codebase that stays navigable after the tenth
+AI-generated feature, not a NestJS ball of mud.
 
 ## Quickstart (Docker)
 
@@ -80,9 +119,10 @@ sequenceDiagram
 
 | Concern     | Choice                                                                    |
 | ----------- | ------------------------------------------------------------------------- |
-| HTTP        | `@nestjs/core` + Express, REST under `/api/v1`                            |
+| Runtime     | Node.js 24 LTS                                                            |
+| HTTP        | NestJS 12 + Express, REST under `/api/v1`                                 |
 | Application | `@nestjs/cqrs` (CommandBus / QueryBus / EventBus)                         |
-| Persistence | `@mikro-orm/postgresql` (Data Mapper + Unit of Work)                      |
+| Persistence | MikroORM 7 + PostgreSQL (Data Mapper + Unit of Work)                      |
 | Migrations  | `@mikro-orm/migrations` (programmatic runner in `src/cli/migrate.ts`)     |
 | API docs    | `@nestjs/swagger` — UI at `/docs`, spec in `api/openapi.yaml`             |
 | Scheduling  | `@nestjs/schedule` (used by the outbox publisher)                         |
@@ -90,7 +130,7 @@ sequenceDiagram
 | Validation  | `class-validator` on HTTP DTOs only; domain uses plain TS guards          |
 | Logging     | JSON lines via `LOG_FORMAT=json` (swap in `nestjs-pino` if you need more) |
 | Testing     | Jest unit tests + `@testcontainers/postgresql` integration tests          |
-| Tooling     | Dockerfile, docker-compose, Makefile, GitHub Actions CI + release         |
+| Tooling     | ESLint 10 flat config, Prettier, Dockerfile, GitHub Actions CI + release  |
 
 ## Layering
 
@@ -117,7 +157,7 @@ src/
 
 1. `domain/` imports nothing from `application/`, `infrastructure/`, or framework code
    (Nest, MikroORM, class-validator). It is pure TypeScript and can be unit-tested
-   without any container or DB.
+   without any container or DB. ESLint enforces this.
 2. `application/` orchestrates: it calls repositories, mutates aggregates, and returns
    data. It does not know about HTTP, ORMs, or events being published asynchronously.
 3. `infrastructure/` is the only place that talks to the database. It owns ORM
@@ -217,8 +257,9 @@ Use `Seller` as the canonical reference. Steps:
    symbol guard.
 5. **Repository interface** — `abstract class <Entity>Repository { … }`; the abstract
    class doubles as the Nest DI token.
-6. **ORM entity** — `infrastructure/persistence/<entity>.orm-entity.ts`. No
-   navigation references to other aggregates — IDs only.
+6. **ORM entity** — `infrastructure/persistence/<entity>.orm-entity.ts`. Import
+   decorators from `@mikro-orm/decorators/legacy`. No navigation references to
+   other aggregates — IDs only.
 7. **Mapper** — static `toDomain` / `toOrm`.
 8. **Repository implementation** — call `OutboxRecorder.toRow()` for each pulled
    domain event inside `em.flush()`.
@@ -239,6 +280,8 @@ Use `Seller` as the canonical reference. Steps:
 
 ## Running locally (without Docker)
 
+Requires **Node.js 24+**.
+
 ```bash
 npm ci
 
@@ -256,22 +299,26 @@ npm run start:dev           # serves :3000/api/v1, docs on :3000/docs
 
 ```bash
 npm run test:unit           # fast, no Postgres
+npm run test:cov            # unit tests + coverage/lcov.info
 npm run test:e2e            # boots a Postgres testcontainer, runs migrations, exercises HTTP
 npm test                    # both projects
 ```
 
 The integration suite boots one Postgres container per Jest run (`globalSetup`)
-and truncates between tests.
+and truncates between tests. Jest is launched with `--experimental-vm-modules` so
+Node 24 can `require()` ESM-only packages such as `uuid`.
 
 ## Project conventions
 
 - Variables: prefer `Id` over `ID` (e.g. `sellerId`, not `sellerID`).
-- IDs: UUIDv7 (`uuid` ≥ 10) — sortable by creation time, drop-in for v4.
+- IDs: UUIDv7 (`uuid`) — sortable by creation time, drop-in for v4.
 - Money: integer cents + currency via the `Money` value object, `bigint` in Postgres.
 - Errors: throw subclasses of `DomainError`; `DomainExceptionFilter` maps them to
   HTTP status codes (`InvariantViolation` → 400, `NotFoundError` → 404,
   `ConflictError` → 409, unknown → 500).
 - Defaults live in the domain (factories), not in the database.
+- ORM decorators: `@mikro-orm/decorators/legacy` (NestJS still uses
+  `experimentalDecorators` + `emitDecoratorMetadata`).
 
 ## What's intentionally not in this template
 
@@ -280,3 +327,19 @@ versioning, a message broker (the outbox publishes to the in-process `EventBus`;
 swap the publisher to emit to Kafka/SNS/etc. when you need one). Add them when
 your project needs them — opinionated foundations are easier to build on than to
 peel back.
+
+## Use This Template
+
+Click **"Use this template"** on GitHub to bootstrap your own service from this
+structure, or fork it and replace the marketplace domain with your own. Point
+your coding agent at [`AGENTS.md`](AGENTS.md) before the first prompt. The
+[DDD & CQRS guide](DDD_CQRS_PRINCIPLES.md) walks you through adapting the
+patterns to any business domain.
+
+If this template helps you, **give it a ⭐** — it helps others find it.
+
+[![Star History Chart](https://api.star-history.com/svg?repos=sklinkert/ts-ddd&type=Date)](https://star-history.com/#sklinkert/ts-ddd&Date)
+
+## License
+
+Distributed under the MIT License. See [LICENSE](LICENSE) for more information.

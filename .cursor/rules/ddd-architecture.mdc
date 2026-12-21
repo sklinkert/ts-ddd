@@ -1,0 +1,45 @@
+---
+description: Enforce ts-ddd Domain-Driven Design layer boundaries and persistence invariants
+alwaysApply: true
+---
+
+# DDD architecture rules
+
+This repository is a NestJS / TypeScript DDD template. Follow `AGENTS.md` and
+`DDD_CQRS_PRINCIPLES.md`. Dependencies point inward.
+
+## Domain purity
+
+Files under `src/modules/*/domain/**` and `src/shared/domain/**`:
+
+- Are plain TypeScript: aggregates, value objects, branded IDs, domain events,
+  repository interfaces.
+- Must not import `@nestjs/*`, `@mikro-orm/*`, `class-validator`,
+  `class-transformer`, `application/`, `infrastructure/`, or `interface/`.
+- Are mechanically guarded by `no-restricted-imports` in `eslint.config.mjs`.
+  `npm run lint` must stay green.
+
+## Persistence and identity
+
+- Repositories accept only `ValidatedSeller` / `ValidatedProduct`. Obtain them
+  with `aggregate.toValidated()`, which re-runs `validate()`.
+- IDs are branded (`SellerId`, `ProductId`) and generated as UUIDv7 in the domain.
+- Cross-aggregate references are IDs only (`Product.sellerId: SellerId`). No
+  navigation properties or ORM relations between aggregates.
+- Money is `Money.of(amountCents, currency)` — integer minor units, never floats.
+
+## Writes, events, delivery
+
+- One command mutates one aggregate inside `em.transactional(...)`.
+- Domain events are persisted to the outbox in the same transaction as the
+  aggregate write. Command handlers never call `EventBus.publish()`.
+- Controllers translate DTOs to commands/queries. HTTP validation stays on DTOs.
+- ORM decorators come from `@mikro-orm/decorators/legacy`.
+
+## Adding an aggregate
+
+Copy the Seller module. Create, in order: branded ID, events, aggregate,
+Validated wrapper, repository interface, ORM entity, mapper, repository
+implementation (with outbox rows), CQRS handlers, DTOs, controller, Nest module,
+`AppModule` + `mikro-orm.config.ts` wiring, migration + test schema, OpenAPI
+regen, unit and integration tests.

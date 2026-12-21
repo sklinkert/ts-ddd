@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import { defineConfig } from '@mikro-orm/postgresql';
 import { Migrator } from '@mikro-orm/migrations';
 import { SellerOrmEntity } from './modules/seller/infrastructure/persistence/seller.orm-entity';
@@ -11,9 +12,7 @@ const databaseUrl =
 
 export default defineConfig({
   clientUrl: databaseUrl,
-  // Set MIKRO_ORM_CONNECT=false to boot the app without a database
-  // (used by scripts/generate-openapi.ts).
-  connect: process.env.MIKRO_ORM_CONNECT !== 'false',
+  metadataProvider: ReflectMetadataProvider,
   entities: [SellerOrmEntity, ProductOrmEntity, OutboxOrmEntity, IdempotencyOrmEntity],
   extensions: [Migrator],
   migrations: {

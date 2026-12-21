@@ -33,7 +33,6 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch((err) => {
-  // eslint-disable-next-line no-console
   console.error('failed to start server', err);
   process.exitCode = 1;
 });

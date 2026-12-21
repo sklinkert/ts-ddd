@@ -8,6 +8,15 @@ const base = {
 /** @type {import('jest').Config} */
 module.exports = {
   testTimeout: 120000,
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/main.ts',
+    '!src/cli/**',
+    '!src/mikro-orm.config.ts',
+    '!src/shared/infrastructure/mikro-orm/migrations/**',
+  ],
+  coverageDirectory: 'coverage',
+  coverageReporters: ['text', 'lcov'],
   projects: [
     {
       ...base,

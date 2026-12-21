@@ -5,9 +5,8 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { stringify } from 'yaml';
 
-// Boot the app without a database so the spec can be generated anywhere
-// (CI, pre-commit) — must be set before AppModule loads the ORM config.
-process.env.MIKRO_ORM_CONNECT = 'false';
+// MikroORM v7 connects lazily, so the spec can be generated without Postgres
+// (CI, pre-commit) as long as no handler touches the database.
 
 async function main(): Promise<void> {
   const { AppModule } = await import('../src/app.module');
