@@ -1,4 +1,4 @@
-import { Entity, Index, PrimaryKey, Property } from '@mikro-orm/core';
+import { Entity, Index, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
 
 @Entity({ tableName: 'outbox' })
 @Index({ name: 'outbox_pending_idx', properties: ['publishedAt', 'occurredAt'] })

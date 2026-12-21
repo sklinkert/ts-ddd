@@ -15,7 +15,7 @@ async function main(): Promise<void> {
 
   const orm = await MikroORM.init(config);
   try {
-    const migrator = orm.getMigrator();
+    const migrator = orm.migrator;
     const executed = direction === 'up' ? await migrator.up() : await migrator.down();
     for (const migration of executed) {
       process.stdout.write(`${direction}: ${migration.name}\n`);

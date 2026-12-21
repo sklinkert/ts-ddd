@@ -6,6 +6,8 @@ useful in some project?".
 
 ## Setup
 
+Requires Node.js 24+.
+
 ```bash
 npm ci
 docker compose up -d postgres      # or bring your own Postgres
@@ -24,7 +26,10 @@ npm test              # both
 
 ## Before opening a PR
 
-- `npm run lint` and `npm run format:check` pass.
+- `npm run lint` and `npm run format:check` pass. Domain files must not import
+  NestJS, MikroORM, class-validator, or outer layers — ESLint enforces this.
+- Agent-facing docs (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/`) stay in sync
+  with any new architectural invariant.
 - Schema changes come with a migration under
   `src/shared/infrastructure/mikro-orm/migrations/` **and** the mirrored DDL in
   `test/integration/setup/jest-global-setup.ts`.

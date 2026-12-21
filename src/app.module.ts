@@ -25,13 +25,13 @@ import { RequestLoggerMiddleware } from './shared/interface/middleware/request-l
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestLoggerMiddleware).forRoutes('*');
+    consumer.apply(RequestLoggerMiddleware).forRoutes('{*path}');
     consumer
       .apply(IdempotencyMiddleware)
       .forRoutes(
-        { path: '*', method: RequestMethod.POST },
-        { path: '*', method: RequestMethod.PUT },
-        { path: '*', method: RequestMethod.PATCH },
+        { path: '{*path}', method: RequestMethod.POST },
+        { path: '{*path}', method: RequestMethod.PUT },
+        { path: '{*path}', method: RequestMethod.PATCH },
       );
   }
 }

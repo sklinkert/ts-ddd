@@ -1,5 +1,5 @@
 # Thin wrappers; npm scripts are the source of truth.
-.PHONY: install dev build lint test test-unit test-e2e migrate openapi up down
+.PHONY: install dev build lint test test-unit test-cov test-e2e migrate openapi up down
 
 install:
 	npm ci
@@ -18,6 +18,9 @@ test:
 
 test-unit:
 	npm run test:unit
+
+test-cov:
+	npm run test:cov
 
 test-e2e:
 	npm run test:e2e

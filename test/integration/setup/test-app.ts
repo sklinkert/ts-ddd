@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModuleBuilder } from '@nestjs/testing';
-import { MikroORM } from '@mikro-orm/core';
+import { MikroORM } from '@mikro-orm/postgresql';
 import { AppModule } from '../../../src/app.module';
 import { configureApp } from '../../../src/app.setup';
 
@@ -22,7 +22,9 @@ export async function createTestApp(
   configureApp(app);
   await app.init();
 
-  const orm = app.get(MikroORM);
+  // MikroORM v7 made entity lists readonly on the Nest-injected instance;
+  // the public surface used by tests is unchanged.
+  const orm = app.get(MikroORM) as unknown as TestAppContext['orm'];
 
   const truncate = async () => {
     await orm.em

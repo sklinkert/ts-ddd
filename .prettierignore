@@ -2,3 +2,4 @@
 api/openapi.yaml
 dist
 coverage
+package-lock.json
